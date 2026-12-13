@@ -131,18 +131,72 @@
     if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(done, () => {});
   }));
 
-  // Project videos: show a thumbnail and load the player only when clicked
-  document.querySelectorAll('.embed.lite').forEach(box => box.addEventListener('click', () => {
-    if (box.querySelector('iframe')) return;
-    const f = document.createElement('iframe');
-    f.src = box.dataset.src;
+  // Project videos: a thumbnail first; the YouTube/Vimeo player loads only when needed.
+  //  - desktop: starts (muted) when the mouse moves over it
+  //  - phone: plays (muted) the one that is on screen
+  //  - only one video on the page: starts right away (muted)
+  //  - a click loads it with sound
+  const lites = [...document.querySelectorAll('.embed.lite')];
+  const send = (box, cmd) => {
+    const f = box.querySelector('iframe');
+    if (!f || !f.contentWindow) return;
+    const msg = box.dataset.kind === 'yt'
+      ? JSON.stringify({ event: 'command', func: cmd === 'play' ? 'playVideo' : 'pauseVideo', args: [] })
+      : JSON.stringify({ method: cmd });
+    f.contentWindow.postMessage(msg, '*');
+  };
+  const load = (box, muted) => {
+    let f = box.querySelector('iframe');
+    if (f) { send(box, 'play'); return; }
+    let src = box.dataset.src + '&playsinline=1';
+    if (box.dataset.kind === 'yt') src += '&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + (muted ? '&mute=1' : '');
+    else src += '&autopause=0' + (muted ? '&muted=1' : '');
+    f = document.createElement('iframe');
+    f.src = src;
     f.title = 'Video';
     f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; web-share';
     f.allowFullscreen = true;
     f.referrerPolicy = 'strict-origin-when-cross-origin';
     box.appendChild(f);
     box.classList.add('on');
+  };
+  const play = box => load(box, true);
+  const pause = box => { if (!box.engaged) send(box, 'pause'); };
+  lites.forEach(box => box.addEventListener('click', () => { box.engaged = true; load(box, false); }));
+  // a click inside a loaded player moves focus into it: treat that video as "being watched"
+  addEventListener('blur', () => setTimeout(() => {
+    const b = lites.find(x => x.querySelector('iframe') === document.activeElement);
+    if (b) b.engaged = true;
   }));
+  if (lites.length === 1) {
+    play(lites[0]);
+  } else if (matchMedia('(hover:hover)').matches) {
+    lites.forEach(box => {
+      box.addEventListener('mouseenter', () => play(box));   // keeps playing after the mouse leaves
+    });
+  } else {
+    // phone: play only the video nearest the middle of the screen (at least 60% visible)
+    let current = null, tick = false;
+    const pick = () => {
+      tick = false;
+      const vh = innerHeight, mid = vh / 2;
+      let best = null, bestD = Infinity;
+      lites.forEach(b => {
+        const r = b.getBoundingClientRect();
+        const vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height;
+        const d = Math.abs((r.top + r.bottom) / 2 - mid);
+        if (vis >= 0.6 && d < bestD) { best = b; bestD = d; }
+      });
+      if (best === current) return;
+      if (current) pause(current);
+      current = best;
+      if (best) play(best);
+    };
+    const later = () => { if (!tick) { tick = true; requestAnimationFrame(pick); } };
+    addEventListener('scroll', later, { passive: true });
+    addEventListener('resize', later);
+    pick();
+  }
 
   // Thumbnails for Vimeo-only projects
   document.querySelectorAll('img[data-vthumb]').forEach(im => {
