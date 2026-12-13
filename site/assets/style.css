@@ -26,7 +26,7 @@ main{padding-bottom:40px}
 
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 24px;border-radius:999px;border:2px solid var(--yellow);
-  background:var(--yellow);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;transition:transform .2s,background .2s}
+  background:var(--yellow);color:#22213a;text-decoration:none;font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;transition:transform .2s,background .2s}
 .btn:hover{transform:translateY(-2px);background:#ffc93d}
 .btn.ghost{background:transparent;border-color:rgba(255,255,255,.8);color:#fff}
 .btn.ghost:hover{background:rgba(255,255,255,.15)}
@@ -71,7 +71,7 @@ main{padding-bottom:40px}
 .all-link:hover{text-decoration:underline}
 .all-link[hidden]{display:none}
 .chip{--tag:var(--ink);text-decoration:none;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:9px 16px;border-radius:999px;
-  border:1.5px solid var(--line);background:#fff;transition:all .2s}
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);transition:all .2s}
 .chip:hover{border-color:var(--tag)}
 .chip.on{background:var(--tag);border-color:var(--tag);color:#fff}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 32px}
@@ -312,3 +312,5 @@ body,.top,.c-card,.c-band,.pill{transition:background-color .3s,color .3s}
 :root[data-theme=dark] .theme-btn .moon{display:none}
 @media (max-width:980px){.theme-btn{order:2;margin-left:0}.burger{order:3}}
 :root[data-theme=dark] .tag,:root[data-theme=dark] .prole .tag{filter:brightness(1.6) saturate(1.1)}
+:root[data-theme=dark] .chip:not([style]){--tag:var(--sun)}
+:root[data-theme=dark] .chip.on:not([style]){color:#22213a}
