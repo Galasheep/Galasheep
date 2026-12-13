@@ -276,3 +276,9 @@ main{padding-bottom:40px}
   .vgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
   .vgrid.sq{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
 }
+.next{display:flex;align-items:center;gap:22px}
+.next em{font-style:normal;display:block}
+.next-thumb{flex:0 0 auto;display:block;width:150px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#e4dfd4}
+.next-thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
+.next:hover .next-thumb img{transform:scale(1.06)}
+@media (max-width:640px){.next{gap:14px}.next-thumb{width:96px;border-radius:9px}}
