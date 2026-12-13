@@ -76,7 +76,8 @@
       if (f === 'work') f = 'featured';
       const chip = chips.find(c => c.dataset.f === f);
       chips.forEach(c => c.classList.toggle('on', c === chip));
-      const show = f === 'featured' ? feat : f === 'all' ? cards : cards.filter(c => c.dataset.cat === f);
+      const rank = c => c.dataset.corder !== undefined ? +c.dataset.corder : 1000 + cards.indexOf(c);
+      const show = f === 'featured' ? feat : f === 'all' ? cards : cards.filter(c => c.dataset.cat === f).sort((a, b) => rank(a) - rank(b));
       cards.forEach(c => c.hidden = !show.includes(c));
       show.forEach(c => grid.appendChild(c));     // keep the chosen order
       title.textContent = f === 'featured' ? 'Selected Work' : chip.textContent;
