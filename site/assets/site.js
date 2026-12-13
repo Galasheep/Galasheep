@@ -131,6 +131,19 @@
     if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(done, () => {});
   }));
 
+  // Project videos: show a thumbnail and load the player only when clicked
+  document.querySelectorAll('.embed.lite').forEach(box => box.addEventListener('click', () => {
+    if (box.querySelector('iframe')) return;
+    const f = document.createElement('iframe');
+    f.src = box.dataset.src;
+    f.title = 'Video';
+    f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; web-share';
+    f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    box.appendChild(f);
+    box.classList.add('on');
+  }));
+
   // Thumbnails for Vimeo-only projects
   document.querySelectorAll('img[data-vthumb]').forEach(im => {
     fetch('https://vimeo.com/api/oembed.json?width=1280&url=https://vimeo.com/' + im.dataset.vthumb)
