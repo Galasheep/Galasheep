@@ -19,3 +19,6 @@ Desktop.ini
 *.pem
 *.key
 .claude/settings.local.json
+
+# Original video files (clips for the site are cut from these)
+source-videos/

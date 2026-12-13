@@ -1,29 +1,137 @@
 {
-  // Home: Wix rearranges the collage for each window width. We captured its layout at several widths
-  // and use the one closest to this window, scaled to fit, so tiles keep the same size as on Wix.
-  const L = window.GAL_LAYOUTS;
-  const arrange = () => {
-    if (!L || innerWidth <= 640) return;
-    document.querySelectorAll('.gal[data-gal]').forEach(g => {
-      const set = L[g.dataset.gal], gw = g.clientWidth;
-      let best = set[0];
-      for (const l of set) if (Math.abs(l[0] - gw) < Math.abs(best[0] - gw)) best = l;
-      const [w, h, items] = best, tiles = g.children;
-      g.style.aspectRatio = w + '/' + h;
-      items.split(';').forEach(p => {
-        const [i, x, y, tw, th] = p.split(',').map(Number), t = tiles[i];
-        if (!t) return;
-        t.style.left = (x / w * 100) + '%'; t.style.top = (y / h * 100) + '%';
-        t.style.width = (tw / w * 100) + '%'; t.style.height = (th / h * 100) + '%';
-      });
-    });
-  };
-  arrange();
-  let rz = 0;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(arrange, 100); });
+  // Home slideshow: each clip shows for a few seconds, then cross-fades to the next.
+  // Local clips are <video>; YouTube / Vimeo clips get a muted background player while they are on screen.
+  const hero = document.querySelector('.hero');
+  if (hero) {
+    const slides = [...hero.querySelectorAll('.slide')], bars = [...hero.querySelectorAll('.bar i')];
+    const label = hero.querySelector('.hero-label');
+    const secs = (+hero.dataset.seconds || 8) * 1000;
+    const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const bgUrl = (e, start) => {
+      const [src, id] = e.split(':');
+      return src === 'yt'
+        ? `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&loop=1&playlist=${id}&start=${start}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`
+        : `https://player.vimeo.com/video/${id}?background=1&autoplay=1&muted=1&loop=1&dnt=1#t=${start}s`;
+    };
+    const fit = f => {                           // cover the slideshow with a 16:9 player
+      const w = hero.clientWidth, h = hero.clientHeight, fw = Math.max(w, h * 16 / 9) * 1.2;   // a little larger, so the player's own buttons fall outside the frame
+      f.style.width = Math.ceil(fw) + 'px'; f.style.height = Math.ceil(fw * 9 / 16) + 'px';
+    };
+    const load = s => {
+      if (s.dataset.embed && !s.querySelector('iframe')) {
+        const f = document.createElement('iframe');
+        f.allow = 'autoplay; encrypted-media'; f.tabIndex = -1; f.title = '';
+        f.referrerPolicy = 'strict-origin-when-cross-origin';
+        f.addEventListener('load', () => setTimeout(() => f.classList.add('ready'), 2000));
+        f.src = bgUrl(s.dataset.embed, s.dataset.start || 0);
+        fit(f); s.appendChild(f);
+      }
+      const v = s.querySelector('video');
+      if (v) { v.preload = 'auto'; v.currentTime = +s.dataset.start || 0; if (!still) v.play().catch(() => {}); }
+    };
+    const unload = s => {
+      const v = s.querySelector('video'); if (v) v.pause();
+      const f = s.querySelector('iframe'); if (f) setTimeout(() => { if (!s.classList.contains('on')) f.remove(); }, 1000);
+    };
+    let cur = 0, t0 = 0, paused = false, left = secs, pre = false;
+    const go = n => {
+      unload(slides[cur]);
+      cur = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('on', i === cur));
+      bars.forEach((b, i) => b.style.setProperty('--p', i < cur ? '100%' : '0%'));
+      label.textContent = slides[cur].dataset.label; label.href = slides[cur].dataset.href;
+      load(slides[cur]);
+      t0 = performance.now(); left = secs; pre = false;
+    };
+    const tick = now => {
+      if (!paused && !still) {
+        const p = Math.min(1, (now - t0) / secs);
+        bars[cur].style.setProperty('--p', p * 100 + '%');
+        if (now - t0 > secs - 4000 && !pre) { pre = true; load(slides[(cur + 1) % slides.length]); }   // start the next player early so it is ready on time
+        if (p >= 1) go(cur + 1);
+      }
+      requestAnimationFrame(tick);
+    };
+    hero.querySelectorAll('.bar').forEach((b, i) => b.addEventListener('click', () => go(i)));
+    addEventListener('resize', () => hero.querySelectorAll('iframe').forEach(fit));
+    go(0); requestAnimationFrame(tick);
+    // pause while the slideshow is off screen
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
+      const v = slides[cur].querySelector('video');
+      if (e.isIntersecting) { if (paused) { t0 = performance.now() - (secs - left); paused = false; } if (v && !still) v.play().catch(() => {}); }
+      else { left = secs - (performance.now() - t0); paused = true; if (v) v.pause(); }
+    }).observe(hero);
+  }
 
-  // Home: tiles play a muted preview while hovered, like the Wix gallery
-  //  - data-video: Wix-hosted clip (local mp4)
+  // Home work grid: "Selected" shows the chosen projects; a category shows every project in it.
+  // The filter lives in the address (#games, #all ...) so the menu links work from every page.
+  const cards = [...document.querySelectorAll('.card')];
+  if (cards.length) {
+    const grid = document.querySelector('.cards'), chips = [...document.querySelectorAll('.chip')];
+    const title = document.querySelector('.work-head h2'), count = document.querySelector('.count');
+    const feat = cards.filter(c => c.dataset.feat).sort((a, b) => a.dataset.feat - b.dataset.feat);
+    const apply = () => {
+      let f = location.hash.slice(1);
+      if (!chips.some(c => c.dataset.f === f)) f = 'featured';
+      if (f === 'work') f = 'featured';
+      const chip = chips.find(c => c.dataset.f === f);
+      chips.forEach(c => c.classList.toggle('on', c === chip));
+      const show = f === 'featured' ? feat : f === 'all' ? cards : cards.filter(c => c.dataset.cat === f);
+      cards.forEach(c => c.hidden = !show.includes(c));
+      show.forEach(c => grid.appendChild(c));     // keep the chosen order
+      title.textContent = f === 'featured' ? 'Selected Work' : chip.textContent;
+      count.textContent = show.length + (show.length === 1 ? ' project' : ' projects');
+      const more = document.querySelector('.all-link'); if (more) more.hidden = f !== 'featured';
+      document.querySelectorAll('.menu a[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (f === 'featured' || f === 'all' ? 'work' : f)));
+    };
+    apply();
+    addEventListener('hashchange', () => {
+      apply();
+      document.querySelector('.menu')?.classList.remove('open');
+      document.getElementById('work').scrollIntoView();
+    });
+    if (location.hash && location.hash !== '#work') document.getElementById('work').scrollIntoView();
+  }
+
+  // Phone filter buttons: scroll sideways with arrows, the mouse wheel or by dragging; keep the chosen one in view
+  const chipBar = document.querySelector('.chips');
+  if (chipBar) {
+    const wrap = document.createElement('div'); wrap.className = 'chips-wrap';
+    chipBar.before(wrap); wrap.appendChild(chipBar);
+    const mk = (cls, txt, dir) => {
+      const b = document.createElement('button'); b.className = 'chips-arrow ' + cls; b.type = 'button';
+      b.setAttribute('aria-label', dir < 0 ? 'Scroll left' : 'Scroll right'); b.innerHTML = txt;
+      b.addEventListener('click', () => chipBar.scrollBy({ left: dir * chipBar.clientWidth * .7 }));
+      wrap.appendChild(b); return b;
+    };
+    const L = mk('l', '&#8249;', -1), R = mk('r', '&#8250;', 1);
+    const upd = () => {
+      const max = chipBar.scrollWidth - chipBar.clientWidth;
+      L.hidden = chipBar.scrollLeft <= 4; R.hidden = chipBar.scrollLeft >= max - 4;
+    };
+    chipBar.addEventListener('scroll', upd, { passive: true });
+    addEventListener('resize', upd); upd();
+    chipBar.addEventListener('wheel', e => {
+      if (chipBar.scrollWidth <= chipBar.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      chipBar.scrollLeft += e.deltaY; e.preventDefault();
+    }, { passive: false });
+    let down = null, moved = false;
+    chipBar.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { down = { x: e.clientX, s: chipBar.scrollLeft }; moved = false; } });
+    addEventListener('pointermove', e => { if (down) { const d = e.clientX - down.x; if (Math.abs(d) > 4) moved = true; chipBar.style.scrollBehavior = 'auto'; chipBar.scrollLeft = down.s - d; } });
+    addEventListener('pointerup', () => { down = null; chipBar.style.scrollBehavior = ''; });
+    chipBar.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false; } }, true);
+    const showOn = () => { const on = chipBar.querySelector('.chip.on'); if (on) chipBar.scrollTo({ left: on.offsetLeft - (chipBar.clientWidth - on.offsetWidth) / 2 }); setTimeout(upd, 400); };
+    addEventListener('hashchange', showOn); showOn();
+  }
+
+  // Thumbnails for Vimeo-only projects
+  document.querySelectorAll('img[data-vthumb]').forEach(im => {
+    fetch('https://vimeo.com/api/oembed.json?width=1280&url=https://vimeo.com/' + im.dataset.vthumb)
+      .then(r => r.json()).then(d => { im.src = d.thumbnail_url; }).catch(() => {});
+  });
+
+  // Cards play a muted preview while hovered
+  //  - data-video: local mp4
   //  - data-embed: "yt:ID" (YouTube) or "vm:ID" (Vimeo)
   const canHover = matchMedia('(hover:hover)').matches;
   const embedUrl = e => {
@@ -32,21 +140,22 @@
       ? `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&loop=1&playlist=${id}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`
       : `https://player.vimeo.com/video/${id}?background=1&autoplay=1&muted=1&loop=1&dnt=1`;
   };
-  document.querySelectorAll('.tile[data-video], .tile[data-embed]').forEach(t => {
+  document.querySelectorAll('.card').forEach(card => {
+    const t = card.querySelector('.card-media');
+    if (!t.dataset.video && !t.dataset.embed) return;
     let el = null, timer = 0;
-    const cap = t.querySelector('.cap');
     const start = () => {
       if (t.dataset.video) {
         if (!el) {
           el = document.createElement('video');
           Object.assign(el, { muted: true, loop: true, playsInline: true, src: t.dataset.video });
-          t.insertBefore(el, cap);
+          t.appendChild(el);
         }
         el.play().catch(() => {});
       } else {
-        timer = setTimeout(() => {           // short delay so passing the mouse over tiles doesn't load every player
+        timer = setTimeout(() => {           // short delay so passing the mouse over cards doesn't load every player
           const w = t.clientWidth, h = t.clientHeight;
-          const fw = Math.max(w, h * 16 / 9);  // cover the tile at 16:9
+          const fw = Math.max(w, h * 16 / 9);
           el = document.createElement('iframe');
           el.allow = 'autoplay; encrypted-media';
           el.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -54,7 +163,7 @@
           el.style.width = Math.ceil(fw) + 'px';
           el.style.height = Math.ceil(fw * 9 / 16) + 'px';
           el.src = embedUrl(t.dataset.embed);
-          t.insertBefore(el, cap);
+          t.appendChild(el);
         }, 150);
       }
     };
@@ -65,8 +174,8 @@
       else { el.remove(); el = null; }
     };
     if (canHover) {
-      t.addEventListener('mouseenter', start);
-      t.addEventListener('mouseleave', stop);
+      card.addEventListener('mouseenter', start);
+      card.addEventListener('mouseleave', stop);
     }
   });
 

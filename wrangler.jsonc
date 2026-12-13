@@ -1,0 +1,9 @@
+{
+  // Cloudflare settings for galasheep.com: publish the "site" folder as a static website
+  "name": "galasheep",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  }
+}
