@@ -264,6 +264,13 @@
   }
 }
 {
+  // Light / dark mode switch (choice remembered in this browser)
+  document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+  }));
+
   // Phone menu (burger button)
   const bt = document.querySelector('.burger'), menu = document.querySelector('.menu');
   if (bt && menu) {
