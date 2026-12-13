@@ -225,3 +225,44 @@ main{padding-bottom:40px}
   .contact-page main{padding-bottom:40px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.marquee div{animation:none}}
+
+/* contact page */
+.contact2{max-width:1120px;margin:0 auto;padding:48px 40px 20px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px;align-items:start}
+.c-sheep{width:120px;height:auto;margin-bottom:8px}
+.c-about h1{font:700 clamp(48px,6vw,80px)/.95 var(--head);letter-spacing:.01em;text-transform:uppercase}
+.c-intro{margin-top:18px;font-size:19px;line-height:1.55;max-width:560px}
+.c-about h2{margin:34px 0 12px;font:700 24px/1 var(--head);letter-spacing:.04em;text-transform:uppercase;color:var(--blue)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;background:#fff;border:1.5px solid var(--line)}
+.c-clients{font-size:16px;line-height:1.7;color:var(--muted);max-width:560px}
+.c-edu{margin:0;padding:0;list-style:none;font-size:16px;line-height:1.6}
+.c-edu li+li{margin-top:6px}
+.c-card{position:sticky;top:100px;background:#fff;border-radius:24px;padding:34px 32px 28px;box-shadow:0 10px 40px rgba(34,33,58,.08)}
+.c-card h2{font:700 40px/1 var(--head);letter-spacing:.01em;text-transform:uppercase}
+.c-sub{margin-top:10px;color:var(--muted)}
+.c-mail{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px;padding:12px 12px 12px 18px;border-radius:14px;background:var(--beige)}
+.c-mail a{font:700 24px/1.1 var(--head);letter-spacing:.02em;text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
+.copy{flex:none;border:0;border-radius:999px;background:var(--ink);color:#fff;font:600 13px/1 "Instrument Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 14px;cursor:pointer}
+.copy.done{background:var(--teal)}
+.c-send{width:100%;margin-top:14px}
+.c-links{margin-top:22px;border-top:1px solid var(--line)}
+.c-link{display:flex;align-items:center;gap:14px;padding:11px 4px;border-bottom:1px solid var(--line);text-decoration:none}
+.c-link svg{flex:none;border-radius:6px}
+.c-name{font-weight:600}
+.c-handle{margin-left:auto;color:var(--muted);font-size:14px}
+.c-arrow{transition:transform .2s}
+.c-link:hover .c-arrow{transform:translateX(4px)}
+.c-link:hover .c-name{color:var(--blue)}
+.c-icons{display:flex;justify-content:center;gap:18px;margin-top:20px}
+.c-icons a{display:block;transition:transform .2s}
+.c-icons a:hover{transform:translateY(-3px)}
+.c-icons svg{display:block}
+.c-where{margin-top:18px;font-size:14px;color:var(--muted);text-align:center}
+.contact-page .foot .social{display:none}
+.contact-page .foot-mail{margin-top:0}
+@media (max-width:900px){
+  .contact2{grid-template-columns:1fr;gap:36px;padding:32px 20px 10px}
+  .c-card{position:static;padding:28px 22px;order:-1}
+  .c-mail a{font-size:clamp(16px,5.2vw,22px);overflow-wrap:normal;white-space:nowrap}
+  .c-mail{padding:10px 10px 10px 14px}
+}

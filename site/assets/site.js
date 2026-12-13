@@ -124,6 +124,12 @@
     addEventListener('hashchange', showOn); showOn();
   }
 
+  // Contact page: copy the email address
+  document.querySelectorAll('button.copy').forEach(b => b.addEventListener('click', () => {
+    const done = () => { b.textContent = 'Copied!'; b.classList.add('done'); setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(done, () => {});
+  }));
+
   // Thumbnails for Vimeo-only projects
   document.querySelectorAll('img[data-vthumb]').forEach(im => {
     fetch('https://vimeo.com/api/oembed.json?width=1280&url=https://vimeo.com/' + im.dataset.vthumb)
